@@ -42,6 +42,10 @@ The Elpima UI codebase follows a **domain-driven, loosely coupled, and highly co
   - **Server State**: Managed exclusively through TanStack Query (`@tanstack/react-query`) with normalized query keys and optimistic mutations.
   - **Client & Session State**: Managed with lightweight Zustand stores (`useAuthStore`, `useQuoteBagStore`).
   - **API Client Layer**: Typed Axios client with interceptors, token refresh lifecycle, and role-based error handling in `src/services/api/`.
+- **Discriminated Union Type Safety & Contract Alignment**:
+  - **API & Auth Contracts**: `ApiResponseEnvelope<T>` discriminates on `success`, and `LoginResponseData` discriminates on `requires2FA: true | false` for cast-free TypeScript narrowing.
+  - **Domain Payloads & UI Validation**: `UpdateQuoteStatusPayload` enforces a 5+ character cancellation reason (`adminNotes`) when `status === "CANCELLED"`, and `ToggleProductStockPayload` enforces a non-empty `leadTime` when `inStock === false`.
+  - **Notifications & Modal State**: `NotificationItem` pairs `category` (`"general" | "system"`) with allowed `iconType` variants (normalizing backend enum values), and `ProductsModule` uses a single mutually exclusive `ProductModalState` union.
 
 ---
 
@@ -186,4 +190,5 @@ The application will be available at `http://localhost:3001`.
 
 - **Zero Circular Dependencies**: Fully validated across all dependency trees.
 - **Strict Boundary Encapsulation**: Domain modules encapsulate their internal modals and forms; cross-module sharing is only permitted through defined shared directories (`@/components/shared`, `@/lib`, `src/pages/admin-shared`).
+- **Make Illegal States Unrepresentable**: Discriminated unions across API envelopes, auth 2FA responses, domain mutation payloads, notifications, and modal state machines catch invalid state combinations at compile time.
 - **Code Splitting**: Route-level code splitting ensures optimal initial page load times and minimal bundle footprints.

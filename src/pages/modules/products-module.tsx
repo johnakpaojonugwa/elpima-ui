@@ -36,7 +36,15 @@ import { ProductFormModal } from "./products/components/product-form-modal";
 import type {
   Product,
   ProductSortOption,
+  ToggleProductStockPayload,
 } from "@/types/domain";
+
+type ProductModalState =
+  | { type: "closed" }
+  | { type: "create" }
+  | { type: "edit"; product: Product }
+  | { type: "view"; product: Product }
+  | { type: "delete"; product: Product };
 import { formatLiveDate } from "@/utils/date";
 
 interface ProductsModuleProps {
@@ -93,11 +101,10 @@ export const ProductsModule: React.FC<ProductsModuleProps> = ({ onToast }) => {
   const toggleStock = useToggleProductStockMutation();
   const deleteProduct = useDeleteProductMutation();
 
-  // Modal states
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
-  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  // Modal state (mutually exclusive discriminated union)
+  const [modalState, setModalState] = useState<ProductModalState>({
+    type: "closed",
+  });
 
   const products = productsRes?.items ?? [];
   const meta = productsRes?.pagination;
@@ -114,28 +121,32 @@ export const ProductsModule: React.FC<ProductsModuleProps> = ({ onToast }) => {
   }, [products, meta]);
 
   const openCreateModal = () => {
-    setEditingProduct(null);
-    setIsFormOpen(true);
+    setModalState({ type: "create" });
   };
 
   const openEditModal = (product: Product) => {
-    setEditingProduct(product);
-    setIsFormOpen(true);
+    setModalState({ type: "edit", product });
   };
 
   const handleQuickToggleStock = async (product: Product) => {
+    const nextInStock = !product.inStock;
+    const payload: ToggleProductStockPayload = nextInStock
+      ? {
+          inStock: true,
+          leadTime: "In Stock — Dispatched within 24 hours",
+        }
+      : {
+          inStock: false,
+          leadTime: product.leadTime?.trim() || "Available on Order (5-7 days)",
+        };
+
     try {
       await toggleStock.mutateAsync({
         id: product.id,
-        payload: {
-          inStock: !product.inStock,
-          leadTime: !product.inStock
-            ? "In Stock — Dispatched within 24 hours"
-            : "Available on Order (5-7 days)",
-        },
+        payload,
       });
       onToast?.(
-        `${product.name} marked as ${!product.inStock ? "In Stock" : "Out of Stock"}`,
+        `${product.name} marked as ${nextInStock ? "In Stock" : "Out of Stock"}`,
       );
     } catch (mutationError: any) {
       onToast?.(mutationError?.normalizedMessage || "Could not update stock status");
@@ -143,11 +154,12 @@ export const ProductsModule: React.FC<ProductsModuleProps> = ({ onToast }) => {
   };
 
   const handleConfirmDelete = async () => {
-    if (!deletingProduct) return;
+    if (modalState.type !== "delete") return;
+    const targetProduct = modalState.product;
     try {
-      await deleteProduct.mutateAsync(deletingProduct.id);
-      onToast?.(`Deleted "${deletingProduct.name}"`);
-      setDeletingProduct(null);
+      await deleteProduct.mutateAsync(targetProduct.id);
+      onToast?.(`Deleted "${targetProduct.name}"`);
+      setModalState({ type: "closed" });
     } catch (mutationError: any) {
       onToast?.(mutationError?.normalizedMessage || "Could not delete product");
     }
@@ -566,7 +578,7 @@ export const ProductsModule: React.FC<ProductsModuleProps> = ({ onToast }) => {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setViewingProduct(product)}
+                          onClick={() => setModalState({ type: "view", product })}
                           className="p-2 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition cursor-pointer"
                           title="Inspect specifications"
                         >
@@ -583,7 +595,7 @@ export const ProductsModule: React.FC<ProductsModuleProps> = ({ onToast }) => {
                         {isSuperAdmin && (
                           <button
                             type="button"
-                            onClick={() => setDeletingProduct(product)}
+                            onClick={() => setModalState({ type: "delete", product })}
                             className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                             title="Delete product (Super-Admin)"
                           >
@@ -614,30 +626,27 @@ export const ProductsModule: React.FC<ProductsModuleProps> = ({ onToast }) => {
 
       {/* ================= CREATE / EDIT PRODUCT MODAL ================= */}
       <ProductFormModal
-        isOpen={isFormOpen}
-        editingProduct={editingProduct}
+        isOpen={modalState.type === "create" || modalState.type === "edit"}
+        editingProduct={modalState.type === "edit" ? modalState.product : null}
         categories={categories}
         specialties={specialties}
         totalProductsCount={meta?.total ?? products.length}
-        onClose={() => setIsFormOpen(false)}
+        onClose={() => setModalState({ type: "closed" })}
         onToast={onToast}
       />
 
       {/* ================= VIEW PRODUCT DETAILS MODAL ================= */}
       <ProductDetailModal
-        product={viewingProduct}
-        onClose={() => setViewingProduct(null)}
-        onEdit={(target) => {
-          setViewingProduct(null);
-          openEditModal(target);
-        }}
+        product={modalState.type === "view" ? modalState.product : null}
+        onClose={() => setModalState({ type: "closed" })}
+        onEdit={(target) => openEditModal(target)}
       />
 
       {/* ================= DELETE CONFIRMATION MODAL ================= */}
       <ProductDeleteDialog
-        product={deletingProduct}
+        product={modalState.type === "delete" ? modalState.product : null}
         isDeleting={deleteProduct.isPending}
-        onCancel={() => setDeletingProduct(null)}
+        onCancel={() => setModalState({ type: "closed" })}
         onConfirm={handleConfirmDelete}
       />
     </div>

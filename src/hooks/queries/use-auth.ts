@@ -57,7 +57,7 @@ export function useLoginMutation() {
   return useMutation({
     mutationFn: (payload: LoginPayload) => loginAction(payload),
     onSuccess: (data) => {
-      if (!("requires2FA" in data && data.requires2FA)) {
+      if (!data.requires2FA) {
         queryClient.setQueryData(queryKeys.auth.profile(), data.user);
       }
     },

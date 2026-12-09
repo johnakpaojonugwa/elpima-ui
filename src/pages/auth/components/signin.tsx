@@ -49,7 +49,7 @@ function SignIn({
         password: signInPassword,
       });
 
-      if ("requires2FA" in response && response.requires2FA === true) {
+      if (response.requires2FA) {
         onMfaRequired?.(trimmedEmail);
         return;
       }

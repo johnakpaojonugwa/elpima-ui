@@ -15,20 +15,31 @@ export interface RecentQuoteItem {
 
 export type NotificationCategory = "general" | "system";
 
-export interface NotificationItem {
+export type GeneralNotificationIconType =
+  | "quote"
+  | "urgent"
+  | "product"
+  | "manager";
+
+export type SystemNotificationIconType = "system-db" | "system-shield";
+
+interface BaseNotificationItem {
   id: string;
-  category: NotificationCategory;
   day: "Today" | "Yesterday";
   title: string;
   description: string;
   timestamp: string;
   isRead: boolean;
-  iconType:
-    | "quote"
-    | "urgent"
-    | "product"
-    | "manager"
-    | "system-db"
-    | "system-shield";
+  metadata?: Record<string, unknown> | null;
 }
+
+export type NotificationItem =
+  | (BaseNotificationItem & {
+      category: "general";
+      iconType: GeneralNotificationIconType;
+    })
+  | (BaseNotificationItem & {
+      category: "system";
+      iconType: SystemNotificationIconType;
+    });
 

@@ -100,7 +100,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await authService.login(payload);
 
-          if ("requires2FA" in response && response.requires2FA === true) {
+          if (response.requires2FA) {
             set({
               requires2FA: true,
               tempToken: response.tempToken,
@@ -110,14 +110,13 @@ export const useAuthStore = create<AuthState>()(
             return response;
           }
 
-          const sessionData = response as AuthenticatedSessionData;
-          const access = sessionData.accessToken || sessionData.token;
-          const refresh = sessionData.refreshToken;
+          const access = response.accessToken || response.token;
+          const refresh = response.refreshToken;
 
           persistDirectTokens(access, refresh);
 
           set({
-            user: sessionData.user,
+            user: response.user,
             accessToken: access,
             access_token: access,
             refreshToken: refresh,
@@ -129,7 +128,7 @@ export const useAuthStore = create<AuthState>()(
             error: null,
           });
 
-          return sessionData;
+          return response;
         } catch (err: any) {
           const message = extractErrorMessage(
             err,

@@ -49,15 +49,16 @@ function normalizeIconType(
   type?: string,
   category?: string,
 ): NotificationItem["iconType"] {
+  const normalizedIcon = iconType?.trim().toLowerCase().replace(/_/g, "-");
   if (
-    iconType === "urgent" ||
-    iconType === "quote" ||
-    iconType === "product" ||
-    iconType === "manager" ||
-    iconType === "system-db" ||
-    iconType === "system-shield"
+    normalizedIcon === "urgent" ||
+    normalizedIcon === "quote" ||
+    normalizedIcon === "product" ||
+    normalizedIcon === "manager" ||
+    normalizedIcon === "system-db" ||
+    normalizedIcon === "system-shield"
   ) {
-    return iconType;
+    return normalizedIcon;
   }
   const combined = `${iconType || ""} ${type || ""} ${category || ""}`.toLowerCase();
   if (combined.includes("urgent") || combined.includes("alert")) return "urgent";
@@ -88,19 +89,17 @@ function normalizeIconType(
 }
 
 function normalizeNotification(rawNotification: any): NotificationItem {
-  return {
+  const iconType = normalizeIconType(
+    rawNotification.iconType,
+    rawNotification.type,
+    rawNotification.category,
+  );
+  const base = {
     id: String(
       rawNotification.id ||
         rawNotification._id ||
         `${Date.now()}-${Math.random()}`,
     ),
-    category:
-      rawNotification.category === "system" ||
-      rawNotification.category === "general"
-        ? rawNotification.category
-        : (rawNotification.type || "").toLowerCase().includes("system")
-          ? "system"
-          : "general",
     day: normalizeDay(
       rawNotification.day,
       rawNotification.timestamp,
@@ -117,11 +116,24 @@ function normalizeNotification(rawNotification: any): NotificationItem {
       rawNotification.createdAt,
     ),
     isRead: Boolean(rawNotification.isRead ?? rawNotification.read ?? false),
-    iconType: normalizeIconType(
-      rawNotification.iconType,
-      rawNotification.type,
-      rawNotification.category,
-    ),
+    metadata:
+      rawNotification.metadata && typeof rawNotification.metadata === "object"
+        ? (rawNotification.metadata as Record<string, unknown>)
+        : null,
+  };
+
+  if (iconType === "system-db" || iconType === "system-shield") {
+    return {
+      ...base,
+      category: "system",
+      iconType,
+    };
+  }
+
+  return {
+    ...base,
+    category: "general",
+    iconType,
   };
 }
 

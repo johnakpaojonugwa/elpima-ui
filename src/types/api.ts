@@ -38,16 +38,22 @@ export interface ApiErrorBody {
   details?: ApiErrorDetail[];
 }
 
-export interface ApiResponseEnvelope<T = unknown> {
-  success: boolean;
-  message: string;
-  data: T;
-  meta?: {
-    pagination?: Pagination;
-    [key: string]: unknown;
-  };
-  error?: ApiErrorBody;
-}
+export type ApiResponseEnvelope<T = unknown> =
+  | {
+      success: true;
+      message: string;
+      data: T;
+      meta?: {
+        pagination?: Pagination;
+        [key: string]: unknown;
+      };
+    }
+  | {
+      success: false;
+      message: string;
+      error: ApiErrorBody;
+      data?: never;
+    };
 
 export interface HealthCheckResponse {
   name: string;

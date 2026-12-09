@@ -29,7 +29,7 @@ export interface Verify2FALoginPayload {
 }
 
 export interface AuthenticatedSessionData {
-  requires2FA?: false;
+  requires2FA: false;
   accessToken: string;
   refreshToken: string;
   token: string;

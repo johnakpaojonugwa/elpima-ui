@@ -157,10 +157,15 @@ export interface CreateProductPayload {
 
 export type UpdateProductPayload = Partial<CreateProductPayload>;
 
-export interface ToggleProductStockPayload {
-  inStock: boolean;
-  leadTime?: string | null;
-}
+export type ToggleProductStockPayload =
+  | {
+      inStock: true;
+      leadTime?: string | null;
+    }
+  | {
+      inStock: false;
+      leadTime: string;
+    };
 
 // ==========================================
 // 5. Quote Inquiries / RFQ (/api/v1/quotes)
@@ -247,10 +252,15 @@ export interface QuoteListQuery {
   search?: string;
 }
 
-export interface UpdateQuoteStatusPayload {
-  status: QuoteStatus;
-  adminNotes?: string;
-}
+export type UpdateQuoteStatusPayload =
+  | {
+      status: Exclude<QuoteStatus, "CANCELLED">;
+      adminNotes?: string;
+    }
+  | {
+      status: "CANCELLED";
+      adminNotes: string;
+    };
 
 export interface AssignQuotePayload {
   assignedToId: string;
